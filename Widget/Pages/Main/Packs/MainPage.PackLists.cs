@@ -16,6 +16,7 @@ namespace KillConfirmGameBar
     {
         private int _packListReloadVersion;
         private bool _packOrderMoveInProgress;
+        private bool _batchDeleteInProgress;
         private GameStyleMode? _loadedVoicePackStyle;
         private GameStyleMode? _loadedIconPackStyle;
 
@@ -42,9 +43,37 @@ namespace KillConfirmGameBar
         {
             // The native collection already has our saved order; do not reset its scroll position.
             if (_savingNativePackOrder) return;
-            if (_packOrderMoveInProgress) { _packCatalogChangedDuringDrag = true; return; }
+            if (_packOrderMoveInProgress && !(e is PackCatalogService.VisibilityChangedEventArgs))
+            {
+                _packCatalogChangedDuringDrag = true;
+                return;
+            }
             await Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Normal, async () =>
             {
+                if (e is PackCatalogService.VisibilityChangedEventArgs visibility)
+                {
+                    if (_isSettingsPageLoaded && !_isHomePageSelected)
+                    {
+                        GameStyleMode style = GameStyleService.Current;
+                        string format = LocalizationManager.Text("VisibleCount");
+                        if (visibility.IsVoice && _activeGameTab == "voice" && _loadedVoicePackStyle == style)
+                        {
+                            var packs = await PackCatalogService.GetAllVoicePacksAsync();
+                            if (_loadedVoicePackStyle == style && GameStyleService.Current == style)
+                                VoiceVisibleCountText.Text = string.Format(format, CountVisible(packs.Where(pack =>
+                                    GameStyleService.GetStyleForPackKey(pack.Key) == style)));
+                        }
+                        if (!visibility.IsVoice && _activeGameTab == "icon" && _loadedIconPackStyle == style)
+                        {
+                            var packs = await PackCatalogService.GetAllIconPacksAsync();
+                            if (_loadedIconPackStyle == style && GameStyleService.Current == style)
+                                IconVisibleCountText.Text = string.Format(format, CountVisible(packs.Where(pack =>
+                                    GameStyleService.GetStyleForPackKey(pack.Key) == style)));
+                        }
+                    }
+                    return;
+                }
+
                 if (_packOrderMoveInProgress) { _packCatalogChangedDuringDrag = true; return; }
                 _loadedVoicePackStyle = null;
                 _loadedIconPackStyle = null;
@@ -512,6 +541,108 @@ namespace KillConfirmGameBar
             Grid.SetColumnSpan(buttonPanel, 3);
             row.Children.Add(buttonPanel);
             return CreatePackCard(row, item.Key, false, index + 1, PackCatalogService.GetIconPackDisplayName(item));
+        }
+
+        private async void OnBatchDeleteVoicePacksClick(object sender, RoutedEventArgs e)
+        {
+            if (_batchDeleteInProgress) return;
+            _batchDeleteInProgress = true;
+            BatchDeleteVoicePackButton.IsEnabled = false;
+            bool chinese = LocalizationManager.Current == UiLanguage.SimplifiedChinese;
+            string title = chinese ? "批量删除音频包" : "Delete audio packs";
+            try
+            {
+                GameStyleMode style = GameStyleService.Current;
+                var packs = (await PackCatalogService.GetAllVoicePacksAsync())
+                    .Where(pack => !pack.IsBuiltIn && GameStyleService.GetStyleForPackKey(pack.Key) == style)
+                    .ToList();
+                if (packs.Count == 0)
+                {
+                    await ShowBatchDeleteResultAsync(title, chinese
+                        ? "当前风格没有可删除的自定义音频包。"
+                        : "There are no custom audio packs to delete for this style.", chinese);
+                    return;
+                }
+
+                var choices = new ListView
+                {
+                    ItemsSource = packs.Select(pack => new ListViewItem
+                    {
+                        Content = PackCatalogService.GetVoicePackDisplayName(pack),
+                        Tag = pack.Key
+                    }).ToList(),
+                    SelectionMode = ListViewSelectionMode.Multiple,
+                    MaxHeight = 300
+                };
+                var dialog = new ContentDialog
+                {
+                    Title = title,
+                    Content = new StackPanel
+                    {
+                        Spacing = 8,
+                        Children =
+                        {
+                            new TextBlock
+                            {
+                                Text = chinese
+                                    ? "请选择要删除的音频包。删除后无法撤销。"
+                                    : "Select audio packs to delete. Deletion cannot be undone.",
+                                TextWrapping = TextWrapping.Wrap
+                            },
+                            choices
+                        }
+                    },
+                    PrimaryButtonText = chinese ? "删除所选" : "Delete selected",
+                    CloseButtonText = chinese ? "取消" : "Cancel",
+                    DefaultButton = ContentDialogButton.Close,
+                    IsPrimaryButtonEnabled = false
+                };
+                choices.SelectionChanged += (_, __) =>
+                    dialog.IsPrimaryButtonEnabled = choices.SelectedItems.Count > 0;
+
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+                var keys = choices.SelectedItems.Cast<ListViewItem>().Select(item => (string)item.Tag).ToArray();
+                var result = await PackCatalogService.RemoveCustomVoicePacksAsync(keys);
+                var problems = new List<string>();
+                if (result.Deleted < keys.Length)
+                {
+                    problems.Add(chinese
+                        ? $"已删除 {result.Deleted} 个，另有 {keys.Length - result.Deleted} 个未能删除。"
+                        : $"Deleted {result.Deleted}; could not delete {keys.Length - result.Deleted}.");
+                }
+                if (result.SaveFailed)
+                {
+                    problems.Add(chinese
+                        ? "音频包已删除，但目录保存失败，重启后可能重新出现。请重新打开设置页重试。"
+                        : "Packs were removed but the catalog could not be saved; they may reappear after restart.");
+                }
+                if (problems.Count > 0)
+                {
+                    await ShowBatchDeleteResultAsync(title, string.Join(chinese ? "；" : " ", problems), chinese);
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Log("Batch audio pack deletion failed: " + ex);
+                if (_isSettingsPageLoaded)
+                    await ShowBatchDeleteResultAsync(title, chinese ? "批量删除失败。" : "Batch deletion failed.", chinese);
+            }
+            finally
+            {
+                _batchDeleteInProgress = false;
+                BatchDeleteVoicePackButton.IsEnabled = true;
+            }
+        }
+
+        private static async Task ShowBatchDeleteResultAsync(string title, string message, bool chinese)
+        {
+            await new ContentDialog
+            {
+                Title = title,
+                Content = message,
+                CloseButtonText = chinese ? "关闭" : "Close"
+            }.ShowAsync();
         }
     }
 }

@@ -72,13 +72,16 @@ namespace KillConfirmGameBar.Services
             }
         }
 
-        private static async Task SaveAsync(PackCatalog catalog)
+        // Returns true when the catalog was persisted; false when serialization or
+        // the file write failed. Existing callers await and ignore the result, so
+        // changing Task -> Task<bool> stays source compatible.
+        private static async Task<bool> SaveAsync(PackCatalog catalog, EventArgs change = null)
         {
             await CatalogIoLock.WaitAsync();
             try
             {
                 _cache = catalog;
-                await SaveCoreAsync(catalog, notify: true);
+                return await SaveCoreAsync(catalog, notify: true, change: change);
             }
             finally
             {
@@ -86,7 +89,7 @@ namespace KillConfirmGameBar.Services
             }
         }
 
-        private static async Task SaveCoreAsync(PackCatalog catalog, bool notify)
+        private static async Task<bool> SaveCoreAsync(PackCatalog catalog, bool notify, EventArgs change = null)
         {
             try
             {
@@ -103,12 +106,14 @@ namespace KillConfirmGameBar.Services
 
                 if (notify)
                 {
-                    CatalogChanged?.Invoke(null, EventArgs.Empty);
+                    CatalogChanged?.Invoke(null, change ?? EventArgs.Empty);
                 }
+                return true;
             }
             catch (Exception ex)
             {
                 App.Log("Pack catalog save failed: " + ex);
+                return false;
             }
         }
 

@@ -215,33 +215,58 @@ namespace KillConfirmGameBar.Services
             {
                 item.IsVisibleInWidget = isVisible;
                 SaveVisibilityOverride("voice", item.Key, isVisible);
-                await SaveAsync(catalog);
+                await SaveAsync(catalog, new VisibilityChangedEventArgs(isVoice: true));
             }
         }
 
         public static async Task RemoveCustomVoicePackAsync(string key)
         {
+            await RemoveCustomVoicePacksAsync(new[] { key });
+        }
+
+        internal static async Task<VoicePackBatchDeleteResult> RemoveCustomVoicePacksAsync(IEnumerable<string> keys)
+        {
             var catalog = await LoadAsync();
-            var item = catalog.VoicePacks.FirstOrDefault(p => p.Key == key);
-            if (item != null && !item.IsBuiltIn)
+            var requestedKeys = new HashSet<string>(keys, StringComparer.OrdinalIgnoreCase);
+            var packs = catalog.VoicePacks
+                .Where(pack => !pack.IsBuiltIn && requestedKeys.Contains(pack.Key))
+                .ToList();
+
+            bool refreshCrossfire = false;
+            int deleted = 0;
+            foreach (var pack in packs)
             {
-                catalog.VoicePacks.Remove(item);
-                if (item.OwnsFolder)
+                if (pack.OwnsFolder)
                 {
                     try
                     {
-                        var folder = await StorageFolder.GetFolderFromPathAsync(item.FolderPath);
+                        var folder = await StorageFolder.GetFolderFromPathAsync(pack.FolderPath);
                         await folder.DeleteAsync();
                     }
-                    catch { }
+                    catch (FileNotFoundException) { }
+                    catch (DirectoryNotFoundException) { }
+                    catch (Exception ex)
+                    {
+                        App.Log("Deleting audio pack failed for " + pack.Key + ": " + ex);
+                        continue;
+                    }
                 }
-                if (CrossfireExternalAssetService.IsVoiceKey(key))
-                {
-                    CrossfireExternalAssetService.RefreshAfterRemoval(catalog);
-                    ApplyVisibilityOverrides(catalog);
-                }
-                await SaveAsync(catalog);
+
+                if (catalog.VoicePacks.Remove(pack)) deleted++;
+                refreshCrossfire |= CrossfireExternalAssetService.IsVoiceKey(pack.Key);
             }
+
+            if (refreshCrossfire)
+            {
+                CrossfireExternalAssetService.RefreshAfterRemoval(catalog);
+                ApplyVisibilityOverrides(catalog);
+            }
+            bool saveFailed = deleted > 0 && !await SaveAsync(catalog);
+            if (saveFailed)
+            {
+                App.Log("Deleted " + deleted + " audio pack(s) but the pack catalog could not be saved.");
+            }
+            return new VoicePackBatchDeleteResult { Deleted = deleted, SaveFailed = saveFailed };
         }
 
         public static async Task CreateVoicePackAsync(string displayName, VoicePackBuildOptions options)

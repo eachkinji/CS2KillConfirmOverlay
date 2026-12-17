@@ -69,6 +69,7 @@ namespace KillConfirmGameBar
 
             ImportVoiceZipButton.Content = isChinese ? "导入音频包" : "Import audio pack";
             BatchImportVoiceZipButton.Content = isChinese ? "批量导入音频包" : "Import audio packs";
+            BatchDeleteVoicePackButton.Content = isChinese ? "批量删除音频包" : "Delete audio packs";
             ImportIconZipButton.Content = isChinese ? "导入图标包" : "Import icon pack";
             BatchImportIconZipButton.Content = isChinese ? "批量导入图标包" : "Import icon packs";
             CreateVoicePackButton.Content = isChinese ? "新建音频包" : "New audio pack";

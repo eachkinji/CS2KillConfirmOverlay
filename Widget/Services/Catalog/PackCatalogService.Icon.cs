@@ -286,7 +286,7 @@ namespace KillConfirmGameBar.Services
             {
                 item.IsVisibleInWidget = isVisible;
                 SaveVisibilityOverride("icon", item.Key, isVisible);
-                await SaveAsync(catalog);
+                await SaveAsync(catalog, new VisibilityChangedEventArgs(isVoice: false));
             }
         }
 

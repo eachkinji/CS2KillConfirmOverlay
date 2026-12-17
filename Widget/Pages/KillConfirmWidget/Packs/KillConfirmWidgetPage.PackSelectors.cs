@@ -318,7 +318,7 @@ namespace KillConfirmGameBar
             panel.Children.Add(image);
             panel.Children.Add(label);
 
-            return new ComboBoxItem
+            var comboBoxItem = new ComboBoxItem
             {
                 Content = panel,
                 Tag = tag,
@@ -326,6 +326,9 @@ namespace KillConfirmGameBar
                 Background = new SolidColorBrush(theme.Field),
                 BorderBrush = new SolidColorBrush(theme.Border)
             };
+
+            Windows.UI.Xaml.Automation.AutomationProperties.SetName(comboBoxItem, text ?? string.Empty);
+            return comboBoxItem;
         }
 
         private static ComboBoxItem CreateAddMorePackItem(bool voice)

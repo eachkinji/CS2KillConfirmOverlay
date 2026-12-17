@@ -342,11 +342,19 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <TextBlock
-                                    x:Name="VoiceVisibleCountText"
-                                    FontSize="13"
-                                    FontWeight="SemiBold"
-                                    Foreground="#2E88B8" />
+                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                    <TextBlock
+                                        x:Name="VoiceVisibleCountText"
+                                        FontSize="13"
+                                        FontWeight="SemiBold"
+                                        Foreground="#2E88B8"
+                                        VerticalAlignment="Center" />
+                                    <Button
+                                        x:Name="BatchDeleteVoicePackButton"
+                                        Style="{StaticResource SettingsHeaderButtonStyle}"
+                                        Click="OnBatchDeleteVoicePacksClick"
+                                        VerticalAlignment="Center" />
+                                </StackPanel>
 
                                 <GridView x:Name="VoicePackListPanel" Margin="0,0,0,24"
                                     MaxHeight="540" SelectionMode="None" IsItemClickEnabled="False"

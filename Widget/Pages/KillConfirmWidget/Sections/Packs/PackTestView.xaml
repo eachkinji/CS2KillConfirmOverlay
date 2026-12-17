@@ -68,23 +68,40 @@
                     Style="{StaticResource FluentTinyPathIconStyle}"
                     Data="M12 3C12.4142 3 12.75 3.33579 12.75 3.75V10.25C12.75 10.6642 12.4142 11 12 11C11.5858 11 11.25 10.6642 11.25 10.25V3.75C11.25 3.33579 11.5858 3 12 3ZM8.5 6.75C8.91421 6.75 9.25 7.08579 9.25 7.5V10C9.25 11.5188 10.4812 12.75 12 12.75C13.5188 12.75 14.75 11.5188 14.75 10V7.5C14.75 7.08579 15.0858 6.75 15.5 6.75C15.9142 6.75 16.25 7.08579 16.25 7.5V10C16.25 12.1054 14.6054 13.833 12.5332 13.9659V16.25H14.75C15.1642 16.25 15.5 16.5858 15.5 17C15.5 17.4142 15.1642 17.75 14.75 17.75H9.25C8.83579 17.75 8.5 17.4142 8.5 17C8.5 16.5858 8.83579 16.25 9.25 16.25H11.0332V13.9659C8.96096 13.833 7.31641 12.1054 7.31641 10V7.5C7.31641 7.08579 7.6522 6.75 8.06641 6.75H8.5Z" />
 
-                <ComboBox
-                    x:Name="VoicePackSelector" x:FieldModifier="public"
-                    Grid.Column="1"
-                    Width="150"
-                    Style="{StaticResource PackAccentComboBoxStyle}"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Left"
-                    SelectionChanged="OnVoicePackSelectionChanged"
-                    ToolTipService.ToolTip="Select voice pack">
-                    <ComboBoxItem x:Name="CrossfireSwatGrVoiceItem" x:FieldModifier="public" Tag="crossfire_swat_gr">swat GR</ComboBoxItem>
-                    <ComboBoxItem x:Name="CrossfireSwatBlVoiceItem" x:FieldModifier="public" Tag="crossfire_swat_bl">swat BL</ComboBoxItem>
-                    <ComboBoxItem x:Name="CrossfireFlyingTigerGrVoiceItem" x:FieldModifier="public" Tag="crossfire_flying_tiger_gr">tiger GR</ComboBoxItem>
-                    <ComboBoxItem x:Name="CrossfireFlyingTigerBlVoiceItem" x:FieldModifier="public" Tag="crossfire_flying_tiger_bl">tiger BL</ComboBoxItem>
-                    <ComboBoxItem Tag="crossfire_v_sex">American Girl</ComboBoxItem>
-                    <ComboBoxItem x:Name="CrossfireWomenGrVoiceItem" x:FieldModifier="public" Tag="crossfire_women_gr">women GR</ComboBoxItem>
-                    <ComboBoxItem x:Name="CrossfireWomenBlVoiceItem" x:FieldModifier="public" Tag="crossfire_women_bl">women BL</ComboBoxItem>
-                </ComboBox>
+                <Grid Grid.Column="1" ColumnSpacing="3">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox
+                        x:Name="VoicePackSelector" x:FieldModifier="public"
+                        Grid.Column="0"
+                        Style="{StaticResource PackAccentComboBoxStyle}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"
+                        SelectionChanged="OnVoicePackSelectionChanged"
+                        ToolTipService.ToolTip="Select voice pack">
+                        <ComboBoxItem x:Name="CrossfireSwatGrVoiceItem" x:FieldModifier="public" Tag="crossfire_swat_gr">swat GR</ComboBoxItem>
+                        <ComboBoxItem x:Name="CrossfireSwatBlVoiceItem" x:FieldModifier="public" Tag="crossfire_swat_bl">swat BL</ComboBoxItem>
+                        <ComboBoxItem x:Name="CrossfireFlyingTigerGrVoiceItem" x:FieldModifier="public" Tag="crossfire_flying_tiger_gr">tiger GR</ComboBoxItem>
+                        <ComboBoxItem x:Name="CrossfireFlyingTigerBlVoiceItem" x:FieldModifier="public" Tag="crossfire_flying_tiger_bl">tiger BL</ComboBoxItem>
+                        <ComboBoxItem Tag="crossfire_v_sex">American Girl</ComboBoxItem>
+                        <ComboBoxItem x:Name="CrossfireWomenGrVoiceItem" x:FieldModifier="public" Tag="crossfire_women_gr">women GR</ComboBoxItem>
+                        <ComboBoxItem x:Name="CrossfireWomenBlVoiceItem" x:FieldModifier="public" Tag="crossfire_women_bl">women BL</ComboBoxItem>
+                    </ComboBox>
+                    <Button x:Name="VoicePackSearchButton" Grid.Column="1"
+                            MinWidth="26" Padding="4" VerticalAlignment="Stretch">
+                        <SymbolIcon Symbol="Find" />
+                        <Button.Flyout>
+                            <Flyout x:Name="VoicePackSearchFlyout" Opening="OnVoicePackSearchOpening"
+                                    Opened="OnVoicePackSearchOpened" Closed="OnVoicePackSearchClosed">
+                                <AutoSuggestBox x:Name="VoicePackSearchBox" MinWidth="235"
+                                                TextChanged="OnVoicePackSearchTextChanged"
+                                                QuerySubmitted="OnVoicePackSearchSubmitted" />
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </Grid>
 
                 <PathIcon
                     x:Name="IconPackIcon" x:FieldModifier="public"

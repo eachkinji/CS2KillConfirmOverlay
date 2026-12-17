@@ -26,5 +26,18 @@ namespace KillConfirmGameBar.Services
         private static PackCatalog _cache;
 
         public static event EventHandler CatalogChanged;
+
+        internal sealed class VisibilityChangedEventArgs : EventArgs
+        {
+            public VisibilityChangedEventArgs(bool isVoice) => IsVoice = isVoice;
+
+            public bool IsVoice { get; }
+        }
+
+        internal sealed class VoicePackBatchDeleteResult
+        {
+            public int Deleted { get; set; }
+            public bool SaveFailed { get; set; }
+        }
     }
 }

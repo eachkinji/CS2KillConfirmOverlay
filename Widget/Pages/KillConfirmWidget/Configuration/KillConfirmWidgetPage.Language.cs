@@ -112,6 +112,7 @@ namespace KillConfirmGameBar
             PackTestSectionView.CrossfireWomenGrVoiceItem.Content = LocalizationManager.Text("crossfire_women_gr");
             PackTestSectionView.CrossfireWomenBlVoiceItem.Content = LocalizationManager.Text("crossfire_women_bl");
 
+            PackTestSectionView.ApplyVoicePackSearchLanguage(LocalizationManager.Current == UiLanguage.SimplifiedChinese);
             SetNamedToolTip(PackTestSectionView.VoicePackIcon, LocalizationManager.Text("VoicePackLabel"), LocalizationManager.Text("VoiceTooltip"));
             SetNamedToolTip(PackTestSectionView.IconPackIcon, LocalizationManager.Text("IconPackLabel"), LocalizationManager.Text("IconPackTooltip"));
             SetNamedToolTip(
